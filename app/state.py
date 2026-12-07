@@ -14,6 +14,20 @@ class AgentState(TypedDict):
     # Simulator input
     scenario: str
 
+    # Incident prioritization information
+    business_impact: str
+    urgency: str
+    affected_servers: int
+    environment: str
+
+    # Priority assessment
+    priority: str
+    priority_score: float
+    priority_reason: str
+    initial_priority: str
+    priority_reassessed: bool
+    priority_escalation_reason: str
+
     # Diagnostic information
     tool_result: str
     diagnostic_results: dict[str, Any]
@@ -32,3 +46,7 @@ class AgentState(TypedDict):
 
     # Final response
     final_response: str
+
+    # Root Cause Analysis
+    rca_results: dict[str, Any]
+    rca_report: str

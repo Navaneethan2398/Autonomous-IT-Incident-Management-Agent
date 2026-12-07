@@ -3,24 +3,37 @@ from langgraph.graph import StateGraph, START, END
 
 from app.state import AgentState
 
-# Import incident processing nodes
+# ==================================
+# IMPORT INCIDENT PROCESSING NODES
+# ==================================
+
 from app.nodes import (
     receive_request,
+    prioritize_incident_node,
+    reassess_priority_node,
     classify_incident_node,
     parallel_diagnostics_node,
     analyze_diagnostics_node,
+    parallel_rca_diagnostics_node,
+    root_cause_analysis_node,
     diagnostic_decision_node,
     process_other_issue_node
 )
 
-# Import HITL nodes and routing
+# ==================================
+# IMPORT HITL NODES
+# ==================================
+
 from app.hitl import (
     human_approval_node,
     route_after_approval,
     execute_remediation_node
 )
 
-# Import routing functions
+# ==================================
+# IMPORT ROUTING FUNCTIONS
+# ==================================
+
 from app.routing import (
     route_incident,
     route_after_diagnostics
@@ -39,18 +52,38 @@ builder = StateGraph(AgentState)
 # ==================================
 
 # Incident intake
+
 builder.add_node(
     "receive_request",
     receive_request
 )
 
+# Initial incident prioritization
+
+builder.add_node(
+    "prioritize_incident",
+    prioritize_incident_node
+)
+
+# Dynamic priority reassessment
+
+builder.add_node(
+    "reassess_priority",
+    reassess_priority_node
+)
+
 # Incident classification
+
 builder.add_node(
     "classify_incident",
     classify_incident_node
 )
 
-# Server diagnostic workflow
+
+# ==================================
+# SERVER DIAGNOSTIC NODES
+# ==================================
+
 builder.add_node(
     "parallel_diagnostics",
     parallel_diagnostics_node
@@ -61,12 +94,36 @@ builder.add_node(
     analyze_diagnostics_node
 )
 
+
+# ==================================
+# ROOT CAUSE ANALYSIS NODES
+# ==================================
+
+builder.add_node(
+    "parallel_rca_diagnostics",
+    parallel_rca_diagnostics_node
+)
+
+builder.add_node(
+    "root_cause_analysis",
+    root_cause_analysis_node
+)
+
+
+# ==================================
+# DIAGNOSTIC DECISION
+# ==================================
+
 builder.add_node(
     "diagnostic_decision",
     diagnostic_decision_node
 )
 
-# Other incident processing
+
+# ==================================
+# OTHER INCIDENT PROCESSING
+# ==================================
+
 builder.add_node(
     "process_application_issue",
     process_other_issue_node
@@ -82,7 +139,11 @@ builder.add_node(
     process_other_issue_node
 )
 
-# Human-in-the-loop workflow
+
+# ==================================
+# HUMAN-IN-THE-LOOP WORKFLOW
+# ==================================
+
 builder.add_node(
     "human_approval",
     human_approval_node
@@ -105,6 +166,11 @@ builder.add_edge(
 
 builder.add_edge(
     "receive_request",
+    "prioritize_incident"
+)
+
+builder.add_edge(
+    "prioritize_incident",
     "classify_incident"
 )
 
@@ -134,14 +200,39 @@ builder.add_edge(
     "analyze_diagnostics"
 )
 
+
+# ==================================
+# 6. ROOT CAUSE ANALYSIS WORKFLOW
+# ==================================
+
 builder.add_edge(
     "analyze_diagnostics",
+    "parallel_rca_diagnostics"
+)
+
+builder.add_edge(
+    "parallel_rca_diagnostics",
+    "root_cause_analysis"
+)
+
+
+# ==================================
+# 7. PRIORITY REASSESSMENT
+# ==================================
+
+builder.add_edge(
+    "root_cause_analysis",
+    "reassess_priority"
+)
+
+builder.add_edge(
+    "reassess_priority",
     "diagnostic_decision"
 )
 
 
 # ==================================
-# 6. DIAGNOSTIC DECISION ROUTING
+# 8. DIAGNOSTIC DECISION ROUTING
 # ==================================
 
 builder.add_conditional_edges(
@@ -155,7 +246,7 @@ builder.add_conditional_edges(
 
 
 # ==================================
-# 7. HUMAN APPROVAL ROUTING
+# 9. HUMAN APPROVAL ROUTING
 # ==================================
 
 builder.add_conditional_edges(
@@ -169,7 +260,7 @@ builder.add_conditional_edges(
 
 
 # ==================================
-# 8. REMEDIATION WORKFLOW
+# 10. REMEDIATION WORKFLOW
 # ==================================
 
 builder.add_edge(
@@ -179,7 +270,7 @@ builder.add_edge(
 
 
 # ==================================
-# 9. OTHER INCIDENT PATHS
+# 11. OTHER INCIDENT PATHS
 # ==================================
 
 builder.add_edge(
@@ -199,11 +290,10 @@ builder.add_edge(
 
 
 # ==================================
-# 10. GRAPH COMPILATION
+# 12. GRAPH COMPILATION
 # ==================================
 
 def create_graph(checkpointer):
-
     """
     Compiles the LangGraph workflow.
 
